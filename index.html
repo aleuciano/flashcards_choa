@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards CHOA PMTO - Estudo Intensivo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            min-height: 100vh;
+        }
+
+        /* Card Flip Animation Classes */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        .card-inner {
+            transition: transform 0.6s;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-container.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        /* Custom Scrollbar for card content */
+        .card-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        .card-content::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        .card-content::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .card-content::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        .pm-blue {
+            background-color: #1e3a8a; /* Blue-900 equivalent */
+        }
+        
+        .pm-gold {
+            color: #fbbf24;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <!-- Header -->
+    <header class="pm-blue text-white p-4 shadow-lg z-10">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center">
+            <div class="flex items-center gap-3 mb-2 md:mb-0">
+                <i class="fas fa-shield-alt text-2xl text-yellow-400"></i>
+                <h1 class="text-xl font-bold tracking-wide">CHOA PMTO <span class="text-yellow-400 text-sm font-normal ml-2">Flashcards de Legislação</span></h1>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="relative">
+                    <select id="subjectFilter" class="bg-blue-800 text-white border border-blue-600 text-sm rounded-lg focus:ring-yellow-400 focus:border-yellow-400 block w-full p-2.5">
+                        <option value="all">📚 Todas as Matérias</option>
+                        <option value="LC_128">LC 128/2021 (LOB)</option>
+                        <option value="LEI_2575">Lei 2.575/2012 (Promoções)</option>
+                        <option value="LEI_2578">Lei 2.578/2012 (Estatuto)</option>
+                        <option value="RDMETO">Dec. 4.994/2014 (RDMETO)</option>
+                        <option value="CPPM">CPPM (IPM e Prisões)</option>
+                    </select>
+                </div>
+                <button onclick="shuffleCards()" class="p-2 bg-blue-700 hover:bg-blue-600 rounded-full transition text-yellow-400" title="Embaralhar">
+                    <i class="fas fa-random"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col justify-center items-center p-4 relative">
+        
+        <!-- Progress Bar -->
+        <div class="w-full max-w-2xl mb-4 flex justify-between items-center text-sm text-gray-600 font-semibold">
+            <span id="categoryLabel" class="bg-gray-200 px-3 py-1 rounded-full text-xs uppercase tracking-wider">Geral</span>
+            <span id="counterLabel">Cartão 1 de 100</span>
+        </div>
+
+        <!-- The Card -->
+        <div class="card-container perspective-1000 w-full max-w-2xl h-[400px] cursor-pointer group" onclick="flipCard()">
+            <div class="card-inner transform-style-3d w-full h-full relative rounded-2xl bg-white border border-gray-200">
+                
+                <!-- Front (Question) -->
+                <div class="absolute w-full h-full backface-hidden flex flex-col justify-center items-center p-8 text-center rounded-2xl bg-white">
+                    <div class="absolute top-4 left-4 text-blue-900 opacity-20">
+                        <i class="fas fa-question-circle text-6xl"></i>
+                    </div>
+                    <h2 class="text-gray-400 uppercase text-xs font-bold tracking-widest mb-4">PERGUNTA</h2>
+                    <div class="card-content overflow-y-auto max-h-full w-full">
+                        <p id="cardQuestion" class="text-2xl md:text-3xl font-bold text-gray-800 leading-tight">
+                            Carregando pergunta...
+                        </p>
+                    </div>
+                    <p class="absolute bottom-4 text-gray-400 text-sm animate-pulse">
+                        <i class="fas fa-hand-pointer mr-2"></i> Toque para ver a resposta
+                    </p>
+                </div>
+
+                <!-- Back (Answer) -->
+                <div class="absolute w-full h-full backface-hidden rotate-y-180 flex flex-col justify-center items-center p-8 text-center rounded-2xl bg-slate-50 border-2 border-blue-900">
+                    <div class="absolute top-4 right-4 text-green-600 opacity-20">
+                        <i class="fas fa-check-circle text-6xl"></i>
+                    </div>
+                    <h2 class="text-blue-900 uppercase text-xs font-bold tracking-widest mb-4">RESPOSTA</h2>
+                    <div class="card-content overflow-y-auto max-h-full w-full">
+                        <p id="cardAnswer" class="text-xl md:text-2xl font-medium text-gray-800 mb-6">
+                            Carregando resposta...
+                        </p>
+                    </div>
+                    <div id="cardSource" class="mt-4 px-4 py-2 bg-blue-100 text-blue-900 rounded-lg text-sm font-semibold inline-block">
+                        Art. X da Lei Y
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex gap-4 mt-8 w-full max-w-2xl justify-center">
+            <button onclick="prevCard()" class="flex-1 bg-white border border-gray-300 text-gray-700 py-3 px-6 rounded-xl hover:bg-gray-50 shadow-sm transition font-semibold flex justify-center items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Anterior
+            </button>
+            <button onclick="nextCard()" class="flex-1 pm-blue text-white py-3 px-6 rounded-xl hover:bg-blue-800 shadow-md transition font-semibold flex justify-center items-center gap-2">
+                Próximo <i class="fas fa-arrow-right"></i>
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-200 text-center p-3 text-xs text-gray-500">
+        Focado na legislação interna da PMTO para o CHOA. Baseado na Lei Seca. Copyright @Aleuciano.
+    </footer>
+
+    <script>
+        // Database of Flashcards
+        const allFlashcards = [
+            // LC 128/2021
+            { id: 1, category: "LC_128", question: "Qual é a natureza jurídica e a destinação constitucional da PMTO conforme a LC nº 128/2021?", answer: "É Secretaria de Estado, instituição permanente, força auxiliar e reserva do Exército, destinada à preservação da ordem pública e policiamento ostensivo.", source: "Art. 1º da LC 128/2021" },
+            { id: 2, category: "LC_128", question: "A quem a Polícia Militar do Estado do Tocantins (PMTO) se subordina diretamente?", answer: "Ao Governador do Estado.", source: "Art. 3º da LC 128/2021" },
+            { id: 3, category: "LC_128", question: "Compete a quem executar, com exclusividade, o policiamento ostensivo fardado?", answer: "À Polícia Militar do Estado do Tocantins (PMTO), ressalvadas as missões das Forças Armadas.", source: "Art. 2º, II da LC 128/2021" },
+            { id: 4, category: "LC_128", question: "Quem pode exercer o cargo de Comandante-Geral da PMTO?", answer: "Oficial da ativa, do último posto do Quadro de Oficiais Policiais Militares (QOPM).", source: "Art. 4º da LC 128/2021" },
+            { id: 5, category: "LC_128", question: "Quem nomeia o Comandante-Geral da PMTO?", answer: "O Chefe do Poder Executivo (Governador do Estado).", source: "Art. 4º, § 1º da LC 128/2021" },
+            { id: 6, category: "LC_128", question: "O Comandante-Geral tem precedência hierárquica e funcional sobre quem?", answer: "Sobre todos os policiais militares do Estado (ativa ou inativa).", source: "Art. 4º, § 2º da LC 128/2021" },
+            { id: 7, category: "LC_128", question: "A organização da PMTO compreende quais categorias de órgãos?", answer: "1. Órgãos de Direção;<br>2. Órgãos de Apoio;<br>3. Órgãos de Execução;<br>4. Órgãos Especiais.", source: "Art. 7º da LC 128/2021" },
+            { id: 8, category: "LC_128", question: "A quem compete o planejamento estratégico e a orientação geral das atividades da Corporação?", answer: "Aos Órgãos de Direção.", source: "Art. 8º da LC 128/2021" },
+            { id: 9, category: "LC_128", question: "Quais são os Quadros de Oficiais previstos na LOB da PMTO?", answer: "QOPM, QOA (Adm), QOM (Músicos), QOE (Especialistas), QOS (Saúde) e QOAS (Adm. Saúde).", source: "Art. 28, I da LC 128/2021" },
+            { id: 10, category: "LC_128", question: "A partir de qual ano será exigido o nível superior para ingresso nos quadros QOA, QOM e QOAS?", answer: "A partir do ano de 2026.", source: "Art. 37 da LC 128/2021" },
+            { id: 11, category: "LC_128", question: "As funções de Comando e Chefia das unidades administrativas de Direção e de Apoio são exclusivas de quais postos?", answer: "De Coronel ou Tenente-Coronel do QOPM.", source: "Art. 34 da LC 128/2021" },
+            { id: 12, category: "LC_128", question: "A função de comando das unidades administrativas de Execução é exclusiva de quais oficiais?", answer: "Dos Oficiais do QOPM.", source: "Art. 34, Parágrafo único da LC 128/2021" },
+
+            // Lei 2.575 (Promoções)
+            { id: 13, category: "LEI_2575", question: "Nos termos da Lei nº 2.575/2012, qual é a definição legal de Promoção?", answer: "Ato administrativo visando o reconhecimento do mérito e habilitação para Posto ou Graduação superior.", source: "Art. 1º da Lei 2.575/2012" },
+            { id: 14, category: "LEI_2575", question: "Quais promoções INDEPENDEM DE DATA?", answer: "Bravura, Post-mortem, Ressarcimento de preterição, Invalidez permanente, Tempo de serviço e Aspirante a Oficial.", source: "Art. 3º-A, § 1º da Lei 2.575/2012" },
+            { id: 15, category: "LEI_2575", question: "Qual o requisito de comportamento mínimo para constar em Quadro de Acesso?", answer: "Comportamento no mínimo 'BOM'.", source: "Art. 5º da Lei 2.575/2012" },
+            { id: 16, category: "LEI_2575", question: "Na promoção de Oficiais (exceto Coronel), qual a proporção entre Antiguidade e Merecimento?", answer: "Uma por antiguidade e uma por merecimento (1:1).", source: "Art. 7º, I da Lei 2.575/2012" },
+            { id: 17, category: "LEI_2575", question: "Qual o critério exclusivo para promoção de Praças até Subtenente?", answer: "Apenas ANTIGUIDADE.", source: "Art. 7º, III da Lei 2.575/2012" },
+            { id: 18, category: "LEI_2575", question: "Quando a promoção acarreta abertura de vaga no grau inferior?", answer: "Sempre, interrompendo-se apenas onde houver excedente.", source: "Art. 9º, § 1º da Lei 2.575/2012" },
+            { id: 19, category: "LEI_2575", question: "Quem preside a Comissão de Promoção de Praças (CPP)?", answer: "O Chefe do Estado-Maior.", source: "Art. 12 da Lei 2.575/2012" },
+            { id: 20, category: "LEI_2575", question: "Qual o prazo decadencial para requerer promoção por BRAVURA?", answer: "01 (um) ano da ocorrência do fato.", source: "Art. 49, § 2º da Lei 2.575/2012" },
+            { id: 21, category: "LEI_2575", question: "Requisitos para Promoção por Tempo de Serviço (ingresso até 2019)?", answer: "25 anos de atividade militar, cumprir requisitos da reserva e não ser Coronel.", source: "Art. 54 da Lei 2.575/2012" },
+            { id: 22, category: "LEI_2575", question: "Qual o interstício exigido para promoção de Soldado a Cabo?", answer: "96 meses (8 anos) na graduação.", source: "Art. 36, I, a da Lei 2.575/2012" },
+            { id: 23, category: "LEI_2575", question: "Qual o interstício exigido para promoção de Cabo a 3º Sargento?", answer: "48 meses (4 anos) na graduação.", source: "Art. 36, I, b da Lei 2.575/2012" },
+            { id: 24, category: "LEI_2575", question: "Para matrícula no CHOA, é exigido qual curso prévio do Subtenente QPPM?", answer: "Diploma no CAS (Curso de Aperfeiçoamento de Sargentos).", source: "Art. 62, P.U., III, b da Lei 2.575/2012" },
+            { id: 25, category: "LEI_2575", question: "A partir de 2026, como serão preenchidas as vagas do CHOA?", answer: "Somente mediante seleção interna (prova), extinguindo-se a antiguidade.", source: "Art. 63, II da Lei 2.575/2012" },
+
+            // Lei 2.578 (Estatuto)
+            { id: 26, category: "LEI_2578", question: "Quais são os dois pilares que constituem a base institucional da PMTO?", answer: "A hierarquia e a disciplina.", source: "Art. 13 da Lei 2.578/2012" },
+            { id: 27, category: "LEI_2578", question: "Como é assegurada a precedência entre militares da ativa do mesmo grau?", answer: "Pela antiguidade no posto/graduação, salvo precedência funcional.", source: "Art. 16, § 1º da Lei 2.578/2012" },
+            { id: 28, category: "LEI_2578", question: "É permitido ao militar da ativa a filiação a partido político?", answer: "Não. É vedada enquanto permanecer em atividade.", source: "Art. 34 da Lei 2.578/2012" },
+            { id: 29, category: "LEI_2578", question: "A quem se destina o Conselho de Justificação?", answer: "Ao Oficial (acusado de incapacidade de permanecer na ativa).", source: "Art. 55, § 1º da Lei 2.578/2012" },
+            { id: 30, category: "LEI_2578", question: "A quem se destina o Conselho de Disciplina?", answer: "À Praça (acusada de incapacidade de permanecer na ativa).", source: "Art. 55, § 1º da Lei 2.578/2012" },
+            { id: 31, category: "LEI_2578", question: "Qual o período de duração da Licença Paternidade?", answer: "08 (oito) dias.", source: "Art. 92, III da Lei 2.578/2012" },
+            { id: 32, category: "LEI_2578", question: "Qual o período de duração da Licença Maternidade?", answer: "120 dias, prorrogáveis por mais 60 dias.", source: "Art. 92, I da Lei 2.578/2012" },
+            { id: 33, category: "LEI_2578", question: "Quantos dias de afastamento (núpcias e luto) o militar tem direito?", answer: "08 (oito) dias para ambos.", source: "Art. 88 da Lei 2.578/2012" },
+            { id: 34, category: "LEI_2578", question: "O que é Agregação?", answer: "Situação onde o militar da ativa deixa de ocupar vaga na escala, ficando 'sem número'.", source: "Art. 107 da Lei 2.578/2012" },
+            { id: 35, category: "LEI_2578", question: "Após quanto tempo de licença saúde contínua o militar é agregado?", answer: "Ultrapassados 06 (seis) meses contínuos.", source: "Art. 107, § 1º da Lei 2.578/2012" },
+            { id: 36, category: "LEI_2578", question: "Quando o militar é considerado Ausente?", answer: "Ausência por mais de 24 horas consecutivas.", source: "Art. 112 da Lei 2.578/2012" },
+            { id: 37, category: "LEI_2578", question: "Quando o militar é considerado Desaparecido?", answer: "Paradeiro ignorado por mais de 08 (oito) dias.", source: "Art. 113 da Lei 2.578/2012" },
+            { id: 38, category: "LEI_2578", question: "Quando o militar é considerado Extraviado?", answer: "Desaparecido por mais de 30 (trinta) dias.", source: "Art. 114 da Lei 2.578/2012" },
+            { id: 39, category: "LEI_2578", question: "Qual é a idade limite para transferência ex officio para a reserva do Soldado?", answer: "56 (cinquenta e seis) anos.", source: "Art. 123 da Lei 2.578/2012" },
+
+            // RDMETO
+            { id: 40, category: "RDMETO", question: "Qual autoridade pode aplicar TODAS as sanções disciplinares a TODOS da Corporação?", answer: "O Chefe do Poder Executivo (Governador).", source: "Art. 12, I do Dec. 4.994/2014" },
+            { id: 41, category: "RDMETO", question: "O Comandante-Geral pode demitir Oficial?", answer: "Não. Demissão de Oficial é competência exclusiva do Governador.", source: "Art. 12, II do Dec. 4.994/2014" },
+            { id: 42, category: "RDMETO", question: "Quais são as punições disciplinares (em ordem de gravidade)?", answer: "Advertência, Repreensão, Detenção, Prisão, Reforma Disciplinar e Demissão.", source: "Art. 21 do Dec. 4.994/2014" },
+            { id: 43, category: "RDMETO", question: "Qual o limite máximo de dias para Detenção e Prisão?", answer: "30 (trinta) dias.", source: "Art. 24 e 25 do Dec. 4.994/2014" },
+            { id: 44, category: "RDMETO", question: "Qual a punição para transgressão LEVE com até 10 pontos negativos?", answer: "Advertência.", source: "Tabela Anexa RDMETO" },
+            { id: 45, category: "RDMETO", question: "Qual o prazo para conclusão da Sindicância?", answer: "30 dias, prorrogáveis por mais 20 dias.", source: "Art. 67 do Dec. 4.994/2014" },
+            { id: 46, category: "RDMETO", question: "Qual o prazo para interpor Recurso Hierárquico?", answer: "05 (cinco) dias úteis.", source: "Art. 138, I do Dec. 4.994/2014" },
+            
+            // CPPM
+            { id: 47, category: "CPPM", question: "Quem exerce as funções de Polícia Judiciária Militar?", answer: "Comandantes de Forças/Unidades e Diretores/Chefes de órgãos militares.", source: "Art. 7º do CPPM" },
+            { id: 48, category: "CPPM", question: "O IPM pode ser delegado?", answer: "Sim, a Oficiais da ativa.", source: "Art. 7º, § 1º do CPPM" },
+            { id: 49, category: "CPPM", question: "Qual o prazo do IPM se o indiciado estiver PRESO?", answer: "20 (vinte) dias, improrrogáveis.", source: "Art. 20 do CPPM" },
+            { id: 50, category: "CPPM", question: "Qual o prazo do IPM se o indiciado estiver SOLTO?", answer: "40 dias, prorrogáveis por mais 20 dias.", source: "Art. 20 do CPPM" },
+            { id: 51, category: "CPPM", question: "Quem deve ser o Encarregado do IPM?", answer: "Oficial de posto superior ao do indiciado, ou mais antigo.", source: "Art. 15 do CPPM" },
+            { id: 52, category: "CPPM", question: "Qual o prazo para entregar a Nota de Culpa ao preso?", answer: "24 (vinte e quatro) horas.", source: "Art. 248 do CPPM" },
+            { id: 53, category: "CPPM", question: "A quem pode ser concedida a Menagem?", answer: "Em crimes cuja pena privativa de liberdade não exceda a 04 (quatro) anos.", source: "Art. 263 do CPPM" }
+        ];
+
+        // State Management
+        let activeCards = [];
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        // Elements
+        const cardContainer = document.querySelector('.card-container');
+        const questionEl = document.getElementById('cardQuestion');
+        const answerEl = document.getElementById('cardAnswer');
+        const sourceEl = document.getElementById('cardSource');
+        const counterEl = document.getElementById('counterLabel');
+        const categoryLabelEl = document.getElementById('categoryLabel');
+        const filterSelect = document.getElementById('subjectFilter');
+
+        // Functions
+        function init() {
+            filterCards('all');
+            updateCardDisplay();
+        }
+
+        function filterCards(category) {
+            if (category === 'all') {
+                activeCards = [...allFlashcards];
+            } else {
+                activeCards = allFlashcards.filter(card => card.category === category);
+            }
+            currentIndex = 0;
+            resetFlip();
+            updateCardDisplay();
+        }
+
+        function shuffleCards() {
+            for (let i = activeCards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [activeCards[i], activeCards[j]] = [activeCards[j], activeCards[i]];
+            }
+            currentIndex = 0;
+            resetFlip();
+            updateCardDisplay();
+        }
+
+        function updateCardDisplay() {
+            if (activeCards.length === 0) {
+                questionEl.textContent = "Nenhum cartão encontrado nesta categoria.";
+                answerEl.textContent = "";
+                sourceEl.style.display = 'none';
+                return;
+            }
+
+            const current = activeCards[currentIndex];
+            questionEl.innerHTML = current.question;
+            answerEl.innerHTML = current.answer;
+            sourceEl.textContent = current.source;
+            sourceEl.style.display = 'inline-block';
+
+            // Update Labels
+            counterEl.textContent = `Cartão ${currentIndex + 1} de ${activeCards.length}`;
+            
+            // Map category codes to readable names for the label
+            const categoryNames = {
+                'LC_128': 'LC 128/2021 (LOB)',
+                'LEI_2575': 'Lei Promoções',
+                'LEI_2578': 'Estatuto',
+                'RDMETO': 'Disciplinar',
+                'CPPM': 'Processo Penal Mil.'
+            };
+            categoryLabelEl.textContent = categoryNames[current.category] || 'Geral';
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                cardContainer.classList.add('flipped');
+            } else {
+                cardContainer.classList.remove('flipped');
+            }
+        }
+
+        function resetFlip() {
+            isFlipped = false;
+            cardContainer.classList.remove('flipped');
+        }
+
+        function nextCard() {
+            if (currentIndex < activeCards.length - 1) {
+                resetFlip();
+                setTimeout(() => {
+                    currentIndex++;
+                    updateCardDisplay();
+                }, 200); // Slight delay to allow flip back animation to start
+            } else {
+                // Optional: Loop back to start
+                if(confirm("Você chegou ao fim desta série. Recomeçar?")){
+                     resetFlip();
+                     setTimeout(() => {
+                        currentIndex = 0;
+                        updateCardDisplay();
+                    }, 200);
+                }
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                resetFlip();
+                setTimeout(() => {
+                    currentIndex--;
+                    updateCardDisplay();
+                }, 200);
+            }
+        }
+
+        // Event Listeners
+        filterSelect.addEventListener('change', (e) => {
+            filterCards(e.target.value);
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'Enter') {
+                flipCard();
+                e.preventDefault(); // Prevent scrolling
+            }
+            if (e.code === 'ArrowRight') nextCard();
+            if (e.code === 'ArrowLeft') prevCard();
+        });
+
+        // Initialize
+        init();
+
+    </script>
+</body>
+</html>
